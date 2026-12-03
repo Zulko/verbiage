@@ -2,9 +2,8 @@ name: Create New Puzzles and Commit Changes
 
 on:
   schedule:
-    # 23:00 UTC every day (midnight in Paris during standard time).
-    # Finish a batch queued for today, then submit tomorrow's batch.
-    - cron: "0 23 * * *"
+    # 22:45 UTC every day (23:45 in Paris during standard time).
+    - cron: "45 22 * * *"
   workflow_dispatch:
 
 permissions:
@@ -34,8 +33,12 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
           set +e
-          TODAY=$(TZ=Europe/Paris date +%F)
-          TOMORROW=$(TZ=Europe/Paris date -d tomorrow +%F)
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            TODAY=$(TZ=Europe/Paris date -d '15 minutes' +%F)
+          else
+            TODAY=$(TZ=Europe/Paris date +%F)
+          fi
+          TOMORROW=$(python -c 'import datetime, sys; print(datetime.date.fromisoformat(sys.argv[1]) + datetime.timedelta(days=1))' "$TODAY")
           python scripts/game.py process-finished-batch --language en --date "$TODAY"
           process_status=$?
           python scripts/game.py launch-daily-batch --language en --date "$TOMORROW"
@@ -51,8 +54,12 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
           set +e
-          TODAY=$(TZ=Europe/Paris date +%F)
-          TOMORROW=$(TZ=Europe/Paris date -d tomorrow +%F)
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            TODAY=$(TZ=Europe/Paris date -d '15 minutes' +%F)
+          else
+            TODAY=$(TZ=Europe/Paris date +%F)
+          fi
+          TOMORROW=$(python -c 'import datetime, sys; print(datetime.date.fromisoformat(sys.argv[1]) + datetime.timedelta(days=1))' "$TODAY")
           python scripts/game.py process-finished-batch --language fr --date "$TODAY"
           process_status=$?
           python scripts/game.py launch-daily-batch --language fr --date "$TOMORROW"
